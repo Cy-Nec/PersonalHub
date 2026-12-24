@@ -1,0 +1,136 @@
+---
+// Owner panel — gated by /auth-check (same Basic Auth session as /vault/ and /files/)
+// Upload: raw-body POST to filebrowser API behind Caddy's /files prefix.
+---
+
+<section id="owner-panel" class="hidden mx-auto max-w-6xl px-6 pb-10">
+  <p class="font-mono text-xs text-accent">$ owner --session=active</p>
+
+  <div class="mt-3 rounded-xl border border-line bg-panel p-5">
+    <div
+      id="dropzone"
+      class="rounded-xl border-2 border-dashed border-line p-6 text-center transition hover:border-accent/60"
+    >
+      <p class="font-mono text-xs text-muted">
+        drag &amp; drop files here → <code class="text-accent-soft">POST /files/api/resources/public/&lt;name&gt;?override=true</code>
+      </p>
+      <p id="upload-status" class="mt-2 font-mono text-xs text-muted">idle</p>
+    </div>
+
+    <div id="upload-previews" class="mt-4 grid gap-4 sm:grid-cols-2"></div>
+
+    <div class="mt-4 flex flex-wrap gap-3 font-mono text-xs">
+      <a
+        href="/vault/"
+        class="rounded border border-line bg-panel px-3 py-1.5 text-muted transition hover:border-accent hover:text-accent-soft"
+        >vault ↗</a
+      >
+      <a
+        href="/files/"
+        class="rounded border border-line bg-panel px-3 py-1.5 text-muted transition hover:border-accent hover:text-accent-soft"
+        >files ↗</a
+      >
+      <button
+        id="panel-lock"
+        type="button"
+        class="rounded border border-line bg-panel px-3 py-1.5 text-muted transition hover:border-accent hover:text-accent-soft"
+      >
+        <span aria-hidden="true">🔓</span> lock panel
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const lockBtn = document.getElementById('owner-lock')!;
+  const panel = document.getElementById('owner-panel')!;
+  const panelLock = document.getElementById('panel-lock')!;
+  const dropzone = document.getElementById('dropzone')!;
+  const status = document.getElementById('upload-status')!;
+  const previews = document.getElementById('upload-previews')!;
+
+  function renderIcon(unlocked: boolean) {
+    const icon = lockBtn.querySelector('span');
+    if (icon) icon.textContent = unlocked ? '🔓' : '🔒';
+    panel.classList.toggle('hidden', !unlocked);
+  }
+
+  async function checkAuth(): Promise<boolean> {
+    try {
+      const res = await fetch('/auth-check', { cache: 'no-store' });
+      sessionStorage.setItem('isOwner', String(res.ok));
+    } catch {
+      sessionStorage.setItem('isOwner', 'false');
+    }
+    return sessionStorage.getItem('isOwner') === 'true';
+  }
+
+  function addPreview(name: string) {
+    const card = document.createElement('div');
+    card.className = 'model-frame h-[320px] overflow-hidden rounded-xl';
+    const viewer = document.createElement('model-viewer');
+    viewer.setAttribute('src', `/dl/${name}`);
+    viewer.setAttribute('alt', name);
+    viewer.setAttribute('camera-controls', '');
+    viewer.setAttribute('auto-rotate', '');
+    viewer.setAttribute('shadow', 'soft');
+    viewer.setAttribute('tone-mapping', 'aces');
+    viewer.setAttribute('environment-image', 'neutral');
+    card.appendChild(viewer);
+    const label = document.createElement('p');
+    label.className = 'mt-1 font-mono text-[11px] text-muted';
+    label.textContent = name;
+    card.appendChild(label);
+    previews.appendChild(card);
+  }
+
+  async function upload(file: File) {
+    const url = `/files/api/resources/public/${encodeURIComponent(file.name)}?override=true`;
+    status.textContent = `uploading ${file.name}…`;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: file,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      });
+      if (res.ok) {
+        status.textContent = `✓ ${file.name} → /dl/${file.name}`;
+        if (file.name.toLowerCase().endsWith('.glb')) addPreview(file.name);
+      } else {
+        status.textContent =
+          `✗ ${file.name} — HTTP ${res.status}. ` +
+          'Open /vault/ or /files/ to authenticate first, then retry.';
+      }
+    } catch {
+      status.textContent = `✗ ${file.name} — network error`;
+    }
+  }
+
+  // gate on load
+  void checkAuth().then(renderIcon);
+
+  lockBtn.addEventListener('click', async () => {
+    const unlocked = await checkAuth();
+    renderIcon(unlocked);
+    if (unlocked) panel.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  panelLock.addEventListener('click', () => {
+    sessionStorage.setItem('isOwner', 'false');
+    renderIcon(false);
+  });
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('border-accent');
+  });
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('border-accent');
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('border-accent');
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    for (const f of files) void upload(f);
+  });
+</script>

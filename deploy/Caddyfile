@@ -1,0 +1,62 @@
+# Caddyfile — dynamic via env (DOMAIN, VAULT_USER, VAULT_PASSWORD_HASH)
+# Env syntax: {$VAR} is resolved by Caddy at runtime.
+
+{$DOMAIN} {
+	encode gzip
+
+	# --- Obsidian vault (Quartz build), Basic-Auth protected ---
+	@vault path /vault/*
+	basic_auth @vault {
+		{$VAULT_USER} {$VAULT_PASSWORD_HASH}
+	}
+
+	# Missing/broken vault files fall back to the setup page the
+	# quartz-builder always writes (vault-setup.html) — never a bare 404.
+	# Auth failures still return the normal 401 login prompt.
+	handle @vault {
+		root * /srv/vault
+		try_files {path} /vault-setup.html
+		file_server
+	}
+
+	# --- Owner auth probe: 200 if the browser holds a valid Basic Auth session ---
+	@authcheck path /auth-check
+	basic_auth @authcheck {
+		{$VAULT_USER} {$VAULT_PASSWORD_HASH}
+	}
+	handle @authcheck {
+		respond "owner session ok" 200
+	}
+
+	# --- Public file downloads: /dl/<name> → uploads/public/<name> ---
+	# browse listing (HTML or JSON via Accept: application/json)
+	handle_path /dl/* {
+		root * /srv/uploads/public
+		file_server browse
+	}
+
+	# --- Upload API behind the same Basic Auth as the vault ---
+	@files path /files/*
+	basic_auth @files {
+		{$VAULT_USER} {$VAULT_PASSWORD_HASH}
+	}
+	handle @files {
+		reverse_proxy filebrowser:8080
+	}
+
+	# --- Astro static site ---
+	handle {
+		root * /srv/site
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000;"
+		-Server
+	}
+
+	log {
+		output stderr	# docker logs sees everything
+	}
+}

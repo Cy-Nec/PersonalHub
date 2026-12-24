@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import ModelViewer from '../components/ModelViewer.astro';
+import WorksGrid from '../components/WorksGrid.astro';
+import Shelf from '../components/Shelf.astro';
+import OwnerPanel from '../components/OwnerPanel.astro';
+---
+
+<Base>
+  <Header />
+  <main>
+    <Hero />
+    <ModelViewer />
+    <WorksGrid />
+    <Shelf />
+  </main>
+  <OwnerPanel />
+  <footer class="mx-auto max-w-6xl px-6 py-10 font-mono text-xs text-muted">
+    <p>© {new Date().getFullYear()} hub — built with Astro, served by Caddy.</p>
+  </footer>
+</Base>

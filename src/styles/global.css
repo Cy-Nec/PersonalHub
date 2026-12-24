@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Technical dark dashboard palette — charcoal/slate + electric blue */
+@theme {
+  --color-surface: #121417;     /* charcoal background */
+  --color-panel: #1b1e24;       /* slate card */
+  --color-line: #2a2f3a;        /* border */
+  --color-ink: #f3f4f6;         /* primary text */
+  --color-muted: #8b949e;       /* muted text */
+  --color-accent: #3b82f6;      /* electric blue */
+  --color-accent-soft: #38bdf8; /* sky blue */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-muted);
+}
+
+/* Subtle terminal-ish selection */
+::selection {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.model-frame {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1b1e24 0%, #121417 100%);
+}
+
+model-viewer {
+  width: 100%;
+  height: 100%;
+}

@@ -1,0 +1,61 @@
+---
+// Dynamic 3D shelf — lists public /dl/*.glb via Caddy's JSON browse listing.
+// Hidden by default; the fetch itself is the gate (404/401 → stays hidden).
+---
+
+<section id="shelf" class="hidden mx-auto max-w-6xl px-6 pb-10">
+  <p class="font-mono text-xs text-accent">$ ls /dl --models</p>
+
+  <div id="shelf-grid" class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+  <p id="shelf-empty" class="hidden font-mono text-xs text-muted">no .glb files found in /dl/</p>
+</section>
+
+<script>
+  const section = document.getElementById('shelf')!;
+  const grid = document.getElementById('shelf-grid')!;
+  const empty = document.getElementById('shelf-empty')!;
+
+  function card(name: string) {
+    const wrap = document.createElement('div');
+    wrap.className = 'model-frame h-[320px] overflow-hidden rounded-xl';
+    const viewer = document.createElement('model-viewer');
+    viewer.setAttribute('src', `/dl/${name}`);
+    viewer.setAttribute('alt', name);
+    viewer.setAttribute('camera-controls', '');
+    viewer.setAttribute('auto-rotate', '');
+    viewer.setAttribute('shadow', 'soft');
+    viewer.setAttribute('tone-mapping', 'aces');
+    viewer.setAttribute('environment-image', 'neutral');
+    wrap.appendChild(viewer);
+    const label = document.createElement('p');
+    label.className = 'mt-1 font-mono text-[11px] text-muted';
+    label.textContent = name;
+    wrap.appendChild(label);
+    return wrap;
+  }
+
+  (async () => {
+    try {
+      const res = await fetch('/dl/', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!res.ok) return; // section stays hidden
+      const data = await res.json();
+      const names: string[] = (Array.isArray(data) ? data : [])
+        .map((e: unknown) => {
+          if (typeof e === 'string') return e;
+          const o = e as Record<string, unknown>;
+          return String(o.name ?? o.Name ?? '');
+        })
+        .filter((n) => n.toLowerCase().endsWith('.glb'));
+      if (names.length === 0) {
+        section.classList.remove('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      for (const n of names) grid.appendChild(card(n));
+    } catch {
+      /* offline / dev — stay hidden */
+    }
+  })();
+</script>

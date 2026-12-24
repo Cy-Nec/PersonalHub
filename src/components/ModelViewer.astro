@@ -1,0 +1,43 @@
+---
+interface Props {
+  src?: string;
+  poster?: string;
+  alt?: string;
+}
+
+const { src = "/models/sample.glb", poster, alt = "3D sculpt sample" } = Astro.props;
+---
+
+<section id="viewer" class="mx-auto max-w-6xl px-6">
+  <p class="font-mono text-xs text-accent">$ model-viewer --studio</p>
+
+  <div class="model-frame mt-3 h-[420px] overflow-hidden rounded-xl sm:h-[520px]">
+    <model-viewer
+      src={src}
+      poster={poster}
+      alt={alt}
+      camera-controls
+      auto-rotate
+      auto-rotate-delay="2000"
+      rotation-per-second="12deg"
+      shadow="soft"
+      tone-mapping="aces"
+      exposure="1.1"
+      environment-image="neutral"
+      camera-orbit="35deg 75deg 3.5m"
+      loading="lazy"
+    >
+      <div slot="progress-bar" class="w-full bg-line">
+        <div class="h-1 bg-accent"></div>
+      </div>
+    </model-viewer>
+  </div>
+
+  <p class="mt-2 font-mono text-xs text-muted">
+    drop Draco-compressed .glb files into <code class="text-accent-soft">public/models/</code> — see
+    <code class="text-accent-soft">public/models/README.md</code>
+  </p>
+
+  <!-- @google/model-viewer via CDN -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3/dist/model-viewer.min.js"></script>
+</section>

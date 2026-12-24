@@ -1,0 +1,26 @@
+---
+const links = [
+  { label: "github", href: "https://github.com/" },
+  { label: "email", href: "mailto:you@example.com" },
+  { label: "artstation", href: "https://www.artstation.com/" },
+];
+---
+
+<section class="mx-auto max-w-6xl px-6 pt-16 pb-10">
+  <p class="font-mono text-xs text-accent">$ whoami</p>
+  <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+    3D Sculptor · Video Editor · Developer
+  </h1>
+  <p class="mt-4 max-w-2xl text-muted">
+    I sculpt stylized characters and hard-surface props, cut and grade video, and build
+    the pipelines that connect it all — from Blender export tools to ffmpeg batch rigs.
+  </p>
+
+  <div class="mt-6 flex flex-wrap gap-3 font-mono text-sm">
+    {links.map((l) => (
+      <a href={l.href} class="rounded border border-line bg-panel px-3 py-1.5 text-muted transition hover:border-accent hover:text-accent-soft">
+        {l.label} ↗
+      </a>
+    ))}
+  </div>
+</section>

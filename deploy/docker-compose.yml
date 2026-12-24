@@ -1,0 +1,62 @@
+services:
+  caddy:
+    image: caddy:2-alpine   # pinned major: standard full build (basic_auth, try_files, etc.)
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+      - VAULT_USER=${VAULT_USER:-vault}
+      - VAULT_PASSWORD_HASH=${VAULT_PASSWORD_HASH}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro          # Astro static build (uploaded)
+      - vault-site:/srv/vault:ro     # Quartz-built Obsidian vault
+      - /opt/my-hub/uploads:/srv/uploads:ro   # public /dl/* source (filebrowser writes here)
+      - caddy_data:/data
+      - caddy_config:/config
+
+  quartz-builder:
+    build: ./quartz
+    restart: unless-stopped
+    environment:
+      - OBSIDIAN_VAULT_PATH=/vault
+    volumes:
+      # Existing host vault mounted STRICTLY read-only.
+      # If OBSIDIAN_VAULT_PATH is unset, this falls back to an empty folder —
+      # the builder detects that and serves a "vault not configured" setup page.
+      - ${OBSIDIAN_VAULT_PATH:-./vault-not-configured}:/vault:ro
+      - vault-site:/out              # shared static output consumed by caddy
+
+  filebrowser:
+    image: filebrowser/filebrowser:v2
+    restart: unless-stopped
+    environment:
+      - FB_BASEURL=/files
+      - FB_NOAUTH=true               # Caddy enforces Basic Auth on /files/* upstream
+      - FB_DATABASE=/database/filebrowser.db
+    volumes:
+      - /opt/my-hub/uploads:/srv    # upload root: public/<name> → /dl/<name>
+      - /opt/my-hub/filebrowser:/database
+
+  git-sync:
+    image: alpine/git:latest
+    restart: unless-stopped
+    environment:
+      - REPO_URL=${REPO_URL:-}       # https://github.com/<owner>/<repo>.git (public gh-pages)
+      - SYNC_INTERVAL=${SYNC_INTERVAL:-600}
+    volumes:
+      - ./site:/site                 # caddy serves this read-only
+    command: >
+      sh -c '
+      while true; do
+        if [ -z "$$REPO_URL" ]; then echo "[git-sync] REPO_URL not set — idle"; sleep 60; continue; fi;
+        if [ ! -d /site/.git ]; then
+          rm -rf /site/* /site/.[!.]* 2>/dev/null || true;
+          git clone --depth 1 --branch gh-pages "$$REPO_URL" /site || true;
+        else
+          cd /site && git fetch --depth 1 origin gh-pages && git reset --hard origin/gh-pages || true;
+        fi;
+        sleep "$$SYNC_INTERVAL";
+      done'

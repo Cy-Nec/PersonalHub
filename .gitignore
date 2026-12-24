@@ -1,0 +1,20 @@
+# build output
+dist/
+.generated/
+
+# dependencies
+node_modules/
+
+# astro
+.astro/
+astro/*.log
+
+# env / secrets
+.env
+.env.*
+deploy/.env
+!.env.example
+
+# OS noise
+.DS_Store
+Thumbs.db
