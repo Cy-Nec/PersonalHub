@@ -82,7 +82,7 @@ On the site, click **🔒 owner** in the header:
 DOMAIN=example.com
 OBSIDIAN_VAULT_PATH=/root/notes        # empty/missing = setup page
 VAULT_USER=owner
-VAULT_PASSWORD_HASH=$2a$14$...         # bcrypt — regenerate, never hand-edit
+VAULT_PASSWORD_HASH=$$2a$$14$$...      # bcrypt with $ doubled — compose interpolates .env; setup.sh escapes it automatically
 REPO_URL=https://github.com/<owner>/<repo>.git   # git-sync source
 SYNC_INTERVAL=600                      # git-sync pull loop (seconds)
 ```
@@ -101,3 +101,9 @@ Regenerate the hash:
 - **Setup page instead of vault** — vault path unset/empty; check
   `docker compose logs quartz-builder`.
 - **Caddy cert errors** — DNS not pointing at the VPS, or port 80 blocked.
+- **`variable is not set` warnings / broken 401** — `.env` hash must have every
+  `$` doubled (`$$`); compose interpolates `.env` values. Fixed hashes:
+  `HASH=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext 'pw');
+  sed -i "s|^VAULT_PASSWORD_HASH=.*|VAULT_PASSWORD_HASH=$(printf '%s' "$HASH" | sed 's/$/$$/g')|" .env`
+- **`refers to undefined volume`** — `docker-compose.yml` needs a top-level
+  `volumes:` block declaring `vault-site`, `caddy_data`, `caddy_config`.

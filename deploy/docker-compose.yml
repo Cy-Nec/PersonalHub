@@ -60,3 +60,8 @@ services:
         fi;
         sleep "$$SYNC_INTERVAL";
       done'
+
+volumes:
+  vault-site:    # quartz-builder output; caddy serves /vault/ from it read-only
+  caddy_data:
+  caddy_config:

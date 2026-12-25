@@ -69,11 +69,14 @@ if [ ! -f .env ]; then
     read -r VPASS
     stty echo 2>/dev/null || true
     HASH=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext "$VPASS")
+    # Compose interpolates $ in .env values — store the bcrypt hash with
+    # every $ doubled ($$) so it survives intact and Caddy gets $2b$12$...
+    HASH_ESC=$(printf '%s' "$HASH" | sed 's/$/$$/g')
     cat > .env <<EOF
 DOMAIN=$DOMAIN
 OBSIDIAN_VAULT_PATH=$VAULT_PATH
 VAULT_USER=$VUSER
-VAULT_PASSWORD_HASH=$HASH
+VAULT_PASSWORD_HASH=$HASH_ESC
 REPO_URL=$RREPO
 EOF
     chmod 600 .env
