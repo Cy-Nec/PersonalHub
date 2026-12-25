@@ -51,18 +51,21 @@ services:
       - SYNC_INTERVAL=${SYNC_INTERVAL:-600}
     volumes:
       - ./site:/site                 # caddy serves this read-only
-    command: >
-      sh -c '
-      while true; do
-        if [ -z "$$REPO_URL" ]; then echo "[git-sync] REPO_URL not set — idle"; sleep 60; continue; fi;
-        if [ ! -d /site/.git ]; then
-          rm -rf /site/* /site/.[!.]* 2>/dev/null || true;
-          git clone --depth 1 --branch gh-pages "$$REPO_URL" /site || true;
-        else
-          cd /site && git fetch --depth 1 origin gh-pages && git reset --hard origin/gh-pages || true;
-        fi;
-        sleep "$$SYNC_INTERVAL";
-      done'
+    # NOTE: list form (single element) on purpose — compose SPLITS a string
+    # command into words, so `command: sh -c '...'` would arrive as separate
+    # args and the script would never run. Entrypoint supplies /bin/sh -c.
+    command:
+      - |
+        while true; do
+          if [ -z "$$REPO_URL" ]; then echo "[git-sync] REPO_URL not set — idle"; sleep 60; continue; fi;
+          if [ ! -d /site/.git ]; then
+            rm -rf /site/* /site/.[!.]* 2>/dev/null || true;
+            git clone --depth 1 --branch gh-pages "$$REPO_URL" /site || true;
+          else
+            cd /site && git fetch --depth 1 origin gh-pages && git reset --hard origin/gh-pages || true;
+          fi;
+          sleep "$$SYNC_INTERVAL";
+        done
 
 volumes:
   vault-site:    # quartz-builder output; caddy serves /vault/ from it read-only
