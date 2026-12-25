@@ -42,6 +42,9 @@ services:
 
   git-sync:
     image: alpine/git:latest
+    # alpine/git ships ENTRYPOINT ["git"]; without this override the
+    # command below runs as `git sh -c ...` and crashes the container.
+    entrypoint: ["/bin/sh", "-c"]
     restart: unless-stopped
     environment:
       - REPO_URL=${REPO_URL:-}       # https://github.com/<owner>/<repo>.git (public gh-pages)

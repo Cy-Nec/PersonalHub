@@ -43,6 +43,9 @@ fi
 
 # --- 4. directories ------------------------------------------------------
 mkdir -p /opt/my-hub/uploads/public /opt/my-hub/filebrowser
+# filebrowser may run unprivileged (or under rootless docker): make sure
+# its database dir and the upload root are writable by the container user.
+chmod 777 /opt/my-hub/uploads /opt/my-hub/filebrowser 2>/dev/null || true
 echo "[setup] /opt/my-hub/{uploads/public,filebrowser} ready"
 
 # --- 5. seed site from gh-pages (git-sync maintains it afterwards) ------
