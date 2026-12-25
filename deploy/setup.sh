@@ -48,7 +48,10 @@ echo "[setup] /opt/my-hub/{uploads/public,filebrowser} ready"
 # --- 5. seed site from gh-pages (git-sync maintains it afterwards) ------
 if [ ! -f site/index.html ] && [ -n "${REPO_URL:-}" ]; then
     echo "[setup] seeding ./site from gh-pages"
-    rm -rf site && git clone --depth 1 --branch gh-pages "$REPO_URL" site
+    rm -rf site
+    if ! git clone --depth 1 --branch gh-pages "$REPO_URL" site; then
+        echo "[setup] WARN: gh-pages seed failed (network?) — git-sync will retry once .env sets REPO_URL"
+    fi
 fi
 
 # --- 6. interactive .env -------------------------------------------------
